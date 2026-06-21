@@ -1,0 +1,90 @@
+chinook sql scripts
+
+-- all customers who live in Brazil, ordered alphabetically by their first name.
+
+SELECT FirstName, LastName, Country
+FROM Customer
+WHERE Country = 'Brazil'
+ORDER BY FirstName;
+
+-- every customer alongside the name of the employee who acts as their Support Representative.
+
+SELECT 
+    c.FirstName AS CustomerFirst, 
+    c.LastName AS CustomerLast, 
+    e.FirstName AS SupportRepFirst, 
+    e.LastName AS SupportRepLast
+FROM Customer c
+INNER JOIN Employee e 
+    ON c.SupportRepId = e.EmployeeId;
+
+-- breakdown of total sales revenue by year and month.
+
+SELECT 
+    YEAR(InvoiceDate) AS SalesYear, 
+    MONTH(InvoiceDate) AS SalesMonth, 
+    SUM(Total) AS MonthlyRevenue
+FROM Invoice
+GROUP BY 
+    YEAR(InvoiceDate), 
+    MONTH(InvoiceDate)
+ORDER BY 
+    SalesYear ASC, 
+    SalesMonth ASC;
+    
+    
+    
+    sales sample data scripts
+    
+    
+    -- customers we have in each country, sorted from highest to lowest
+
+SELECT Country, COUNT(CustomerId) AS TotalCustomers
+FROM Customer
+GROUP BY Country
+ORDER BY TotalCustomers DESC;
+
+-- product lines that have generated over $500,000 in total sales, along with their average deal size.
+
+SELECT 
+    PRODUCTLINE, 
+    SUM(SALES) AS TotalRevenue,
+    AVG(SALES) AS AverageDealSize
+FROM sales_data_sample
+GROUP BY PRODUCTLINE
+HAVING SUM(SALES) > 500000
+ORDER BY TotalRevenue DESC;
+
+-- list of specific order numbers and their sales amounts, but only for orders that were strictly higher than our overall average order value.
+
+SELECT 
+    ORDERNUMBER, 
+    SALES 
+FROM sales_data_sample
+WHERE SALES > (
+    SELECT AVG(SALES) 
+    FROM sales_data_sample
+)
+ORDER BY SALES DESC;
+
+
+-- rank individual orders from highest to lowest sales value, but that ranking should restart for each distinct Product Line
+
+SELECT 
+    ORDERNUMBER, 
+    PRODUCTLINE, 
+    SALES,
+    RANK() OVER (PARTITION BY PRODUCTLINE ORDER BY SALES DESC) AS SalesRank
+FROM sales_data_sample;
+
+
+-- top 10 customers based on their Lifetime Value
+
+SELECT 
+    CUSTOMERNAME, 
+    COUNT(DISTINCT ORDERNUMBER) AS TotalOrders, 
+    SUM(SALES) AS LifetimeValue
+FROM sales_data_sample
+GROUP BY CUSTOMERNAME
+ORDER BY LifetimeValue DESC
+LIMIT 10;
